@@ -1,6 +1,6 @@
 # Neural-Network-Visualizer
 
-Interactive web visualization for a compact multi-layer perceptron (`784 → 32 → 16 → 10`, 25,834 parameters, **97.90% MNIST test accuracy**) trained on the MNIST handwritten digit dataset.
+Interactive web visualization for a compact multi-layer perceptron (`784 → 32 → 16 → 10`, 25,818 parameters, **97.90% MNIST test accuracy**) trained on the MNIST handwritten digit dataset.
 
 Runs 100% client-side in vanilla JavaScript and HTML5 Canvas with zero build tools or external dependencies.
 
