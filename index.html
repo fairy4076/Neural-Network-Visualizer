@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Neural Network Visualizer — Compact MNIST MLP</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-dot"></div>
+      <div>
+        <h1>Neural Network Visualizer</h1>
+        <p class="subtitle">Interactive Multi-Layer Perceptron trained on MNIST Handwritten Digits</p>
+      </div>
+    </div>
+    <div class="badges">
+      <span class="badge" id="badge-arch">784 &rarr; 32 &rarr; 16 &rarr; 10</span>
+      <span class="badge badge-accent" id="badge-acc">Test Acc: --%</span>
+      <span class="badge" id="badge-params">-- Params</span>
+      <button class="btn btn-primary" id="btn-pulse" title="Animate signal propagation across layers">
+        Replay Forward Pass
+      </button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- Left Column: Input Pad & Samples -->
+    <section class="panel input-panel">
+      <div class="panel-header">
+        <h2>1. Input Canvas</h2>
+        <span class="hint">Draw a digit (0&ndash;9)</span>
+      </div>
+
+      <div class="canvas-stage">
+        <canvas id="draw-canvas" width="280" height="280"></canvas>
+      </div>
+
+      <div class="tool-row">
+        <button class="btn btn-active" id="btn-draw">Draw</button>
+        <button class="btn" id="btn-erase">Erase</button>
+        <button class="btn btn-danger" id="btn-clear">Clear</button>
+      </div>
+
+      <div class="control-group">
+        <label for="brush-size">
+          Brush Radius <span id="brush-size-val">11 px</span>
+        </label>
+        <input type="range" id="brush-size" min="5" max="20" value="11" />
+      </div>
+
+      <div class="control-group toggle-row">
+        <label for="toggle-center" title="Centers digit by center-of-mass and scales to 20x20 inside 28x28 like MNIST">
+          MNIST Auto-Center &amp; Scale
+        </label>
+        <input type="checkbox" id="toggle-center" checked />
+      </div>
+
+      <div class="preview-card">
+        <div class="preview-meta">
+          <h3>28&times;28 Model Input</h3>
+          <p>Downsampled &amp; normalized <code>[0, 1]</code> vector (784 features)</p>
+        </div>
+        <canvas id="preview-canvas" width="84" height="84"></canvas>
+      </div>
+
+      <div class="samples-section">
+        <div class="samples-header">
+          <h3>Load Real MNIST Test Digit</h3>
+          <button class="btn btn-small" id="btn-random-sample">Random</button>
+        </div>
+        <div class="digit-buttons" id="digit-buttons"></div>
+      </div>
+    </section>
+
+    <!-- Center Column: Interactive Network Visualization -->
+    <section class="panel network-panel">
+      <div class="panel-header">
+        <h2>2. Network Architecture &amp; Signal Flow</h2>
+        <div class="network-controls">
+          <label class="inline-slider">
+            Edge Cutoff
+            <input type="range" id="edge-threshold" min="0" max="60" value="15" />
+            <span id="edge-threshold-val">15%</span>
+          </label>
+          <button class="btn btn-small" id="btn-reset-select">Clear Selection</button>
+        </div>
+      </div>
+
+      <div class="network-canvas-wrap">
+        <canvas id="network-canvas"></canvas>
+        <div class="legend">
+          <span><i class="swatch swatch-pos"></i> Positive Signal (+w&middot;a)</span>
+          <span><i class="swatch swatch-neg"></i> Negative Signal (-w&middot;a)</span>
+          <span><i class="swatch swatch-node"></i> Hover or click any neuron to inspect weights</span>
+        </div>
+      </div>
+
+      <div class="inspector-card" id="inspector-card">
+        <div class="inspector-rf">
+          <canvas id="rf-canvas" width="112" height="112"></canvas>
+          <span class="rf-caption" id="rf-caption">28&times;28 Weight Map</span>
+        </div>
+        <div class="inspector-details">
+          <div class="inspector-title-row">
+            <h3 id="inspector-title">Neuron Inspector</h3>
+            <span class="pill" id="inspector-layer">Click or hover a neuron</span>
+          </div>
+          <p class="inspector-desc" id="inspector-desc">
+            Select any neuron in Hidden Layer 1 (32), Hidden Layer 2 (16), or Output (10) to view its learned 28&times;28 receptive field, pre-activation <code>z</code>, ReLU/Softmax activation <code>a</code>, and strongest incoming connections.
+          </p>
+          <div class="inspector-stats" id="inspector-stats">
+            <div><span>Pre-act (z)</span><strong id="stat-z">--</strong></div>
+            <div><span>Activation (a)</span><strong id="stat-a">--</strong></div>
+            <div><span>Bias (b)</span><strong id="stat-b">--</strong></div>
+            <div><span>Top Sources</span><strong id="stat-top">--</strong></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Column: Predictions & Layer Telemetry -->
+    <section class="panel output-panel">
+      <div class="panel-header">
+        <h2>3. Prediction &amp; Telemetry</h2>
+      </div>
+
+      <div class="prediction-hero">
+        <div class="pred-digit" id="pred-digit">-</div>
+        <div class="pred-meta">
+          <div class="pred-label">Predicted Digit</div>
+          <div class="pred-conf" id="pred-conf">Draw or pick a sample</div>
+          <div class="pred-runner" id="pred-runner"></div>
+        </div>
+      </div>
+
+      <div class="prob-section">
+        <h3>Output Layer (Softmax Probabilities)</h3>
+        <div class="prob-bars" id="prob-bars"></div>
+      </div>
+
+      <div class="act-section">
+        <h3>Hidden Layer 1 <span class="muted">(32 ReLU neurons)</span></h3>
+        <div class="act-strip" id="h1-strip"></div>
+      </div>
+
+      <div class="act-section">
+        <h3>Hidden Layer 2 <span class="muted">(16 ReLU neurons)</span></h3>
+        <div class="act-strip" id="h2-strip"></div>
+      </div>
+    </section>
+  </main>
+
+  <script src="src/model_weights.js"></script>
+  <script src="src/sample_digits.js"></script>
+  <script src="src/mlp.js"></script>
+  <script src="src/visualizer.js"></script>
+  <script src="src/app.js"></script>
+</body>
+</html>

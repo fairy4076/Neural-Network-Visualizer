@@ -1,0 +1,8 @@
+# Compiled trainer & downloaded MNIST dataset binaries
+training/data/
+training/train_mlp
+
+# OS / Editor files
+.DS_Store
+*.swp
+.vscode/
